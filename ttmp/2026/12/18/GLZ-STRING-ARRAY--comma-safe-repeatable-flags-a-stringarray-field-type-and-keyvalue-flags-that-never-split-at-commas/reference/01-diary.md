@@ -238,3 +238,42 @@ The branch is pushed and the PR is open: https://github.com/go-go-golems/glazed/
 
 ### Code review instructions
 - https://github.com/go-go-golems/glazed/pull/648
+
+## Step 5: The vault report
+
+The deep-dive report is in the vault at `Projects/2026/12/18/PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags.md` (vault commit 8f19e99, pushed). It explains the defect from the persona-run evidence, the pflag kinds with the probe table, the decision and the rejected alternatives, every place glazed splits or joins list values, the compatibility consequences, the verification and the follow-ups. The glazed project map, the Glazed Chain article, the Tap report and the persona-testing article link to it.
+
+### Prompt Context
+**User prompt (verbatim):** (see Step 1)
+**Assistant interpretation:** A textbook-style technical report in the vault, crosslinked.
+**Inferred user intent:** The change and its reasoning are findable later, next to the notes on glazed's parsing chain and on Tap.
+**Commit (code):** vault 8f19e99
+
+### What I did
+- Wrote the report (255 lines; frontmatter with repo, worktree, branch, PR, revisions; a mermaid diagram of the cobra leg).
+- Added one link each to `Research/KB/Projects/glazed.md`, `ARTICLE - Glazed Chain - From Cobra Flags to Typed Values.md` (a new "Related notes" section), the SLOP3-052 Tap report and the persona-testing article.
+- Committed only those five files; `git pull --rebase --autostash`; pushed.
+
+### Why
+- The Glazed Chain article covers the same pipeline across all sources; this report is the cobra-leg follow-up to it.
+
+### What worked
+- All six wikilink targets exist (checked by file name before committing).
+
+### What didn't work
+- No failures in this step.
+
+### What I learned
+- N/A.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- N/A.
+
+### What should be done in the future
+- After the go-go-goja, slop and Tap follow-ups, the next persona round should show the `--set`/`--field` refusals gone; add the numbers to the report then.
+
+### Code review instructions
+- The vault note named above.

@@ -15,3 +15,7 @@ Implementation ab6d67f (stringArray; keyValue as StringArray; SplitsAtCommas; en
 ## 2026-12-18
 
 PR #648 opened: https://github.com/go-go-golems/glazed/pull/648
+
+## 2026-12-18
+
+Vault report: Projects/2026/12/18/PROJECT REPORT - GLZ-STRING-ARRAY - … (vault 8f19e99), crosslinked.
