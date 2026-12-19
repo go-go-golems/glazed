@@ -101,6 +101,18 @@ Here are some examples of command line inputs and the corresponding output of th
         - Flags:
             - string-list: [item1, item2, item3]
 
+- Input: `--note 'switched to a join, faster' --note=done` (`note` is a `stringArray`)
+    - Output:
+        - Flags:
+            - note: ["switched to a join, faster", "done"]
+
+- Input: `--set 'text=a, b' --set n:1` (`set` is a `keyValue`)
+    - Output:
+        - Flags:
+            - set: {text: "a, b", n: "1"}
+
+List types split each value at commas (`stringList`, `intList`, `floatList`, `choiceList`, and a value in brackets, `--x=[a,b]`, is the same list). `stringArray` and `keyValue` never split: every occurrence of the flag is one item or one pair, so a value may contain commas (`Type.SplitsAtCommas()` decides).
+
 - Input: `--verbose foobar --output file.txt another argument`
     - Output:
         - Flags:

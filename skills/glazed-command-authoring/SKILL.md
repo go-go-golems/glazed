@@ -151,6 +151,8 @@ cmds.WithArguments(
 
 A variadic positional argument must use a list type such as `fields.TypeStringList`, must be the final positional argument, and is decoded through the same `glazed` struct tag mechanism.
 
+For repeatable flags that carry free text, use `fields.TypeStringArray`: each occurrence is exactly one item, commas and quotes included (`--note 'a join, faster'`), where a `fields.TypeStringList` value splits at commas. `fields.TypeKeyValue` flags likewise take one `key=value` pair per occurrence, so a value may contain commas.
+
 ## Building and registering Cobra commands
 
 Build one command with:

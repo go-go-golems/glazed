@@ -50,9 +50,12 @@ Glazed supports these field types for both flags and arguments:
 - `choiceList`: Multiple selections from predefined choices
 
 ### List Types
-- `stringList`: List of strings
-- `intList`: List of integers
+- `stringList`: List of strings. One flag value may carry several items separated by commas: `--tag a,b --tag c` gives `[a b c]`. Use it for names, tags and identifiers.
+- `stringArray`: List of strings in which each flag occurrence is exactly one item; commas and quotes are ordinary characters: `--note 'a join, faster' --note c` gives `["a join, faster" "c"]`. Use it for free text (notes, messages, `key=value` pairs that your command parses itself).
+- `intList`: List of integers (`--port 80,443` or repeated)
 - `floatList`: List of floating-point numbers
+
+`stringList` and `stringArray` differ only on the command line (and in environment variables, see below); a config file or a default gives either one as a YAML list.
 
 ### File-Related Types
 - `file`: Single file input, provides detailed file metadata and content
@@ -68,7 +71,11 @@ Glazed supports these field types for both flags and arguments:
 - `objectListFromFiles`: Load and parse lists of objects from multiple files
 
 ### Key-Value Types
-- `keyValue`: Parse key-value pairs from string (comma-separated) or file (with @ prefix)
+- `keyValue`: A map of strings. On the command line each occurrence is exactly one pair, `key=value` or `key:value` (split at the first `=`, else the first `:`), so a value may contain commas: `--set 'note=a, b' --set n=1` gives `{note: "a, b", n: "1"}`. Repeat the flag for several pairs; `--set a=1,b=2` is one pair whose value is `1,b=2`. A value beginning with `@` loads the pairs from a JSON or YAML file (`--set @labels.yaml`). In an environment variable, which cannot repeat, pairs are separated by commas (`APP_SET="a:1,b:2"`).
+
+### Lists in environment variables
+
+An environment variable holds one string, so list types encode several items in it. `stringList`, `intList`, `floatList` and `choiceList` split at commas (`APP_TAGS="a,b"`, optionally `[a,b]`). A `stringArray` never splits at commas: a JSON array gives several items (`APP_NOTES='["a, b", "c"]'`), and any other value is one item (`APP_NOTE="a, b"` gives `["a, b"]`).
 
 ## Defining Flags
 

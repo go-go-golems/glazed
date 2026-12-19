@@ -186,12 +186,17 @@ myapp serve \
   --log-area app.db=warn
 ```
 
-`--log-area` is a repeatable key-value flag. Cobra/pflag also accepts comma
-splitting for `StringSlice` flags:
+`--log-area` is a repeatable key-value flag: each occurrence is one `area=level`
+(or `area:level`) pair. Because a log level never contains a comma, the logging
+section also accepts several overrides in one value, separated by commas:
 
 ```bash
 myapp serve --log-area app.view=debug,app.db=warn
 ```
+
+This comma form is specific to `--log-area`. Other `keyValue` flags take exactly
+one pair per occurrence, so their values may contain commas
+(`--set 'note=a, b'`); see `glaze help writing-yaml-commands`.
 
 Reusable logcopter profile files can be loaded explicitly with `--log-config`:
 

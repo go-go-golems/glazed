@@ -766,7 +766,8 @@ Field types define data structure, parsing behavior, and validation rules. Each 
 **`TypeDate`**: Intelligent date parsing that handles multiple formats
 
 #### Collection Types
-**`TypeStringList`**: Multiple values like `--tag web --tag api --tag production`
+**`TypeStringList`**: Multiple values like `--tag web --tag api --tag production`; one value may also carry several items separated by commas (`--tag web,api`)
+**`TypeStringArray`**: Multiple values in which each occurrence is exactly one item, commas and quotes included (`--note 'switched to a join, faster'`). Use it for free text, where `TypeStringList` would split the value at its commas
 **`TypeIntegerList`**: Lists of numbers for ports, IDs, quantities
 **`TypeFloatList`**: Multiple decimal values for coordinates, measurements
 
@@ -781,7 +782,7 @@ Field types define data structure, parsing behavior, and validation rules. Each 
 **`TypeStringListFromFile`**: Read line-separated lists from files
 
 #### Special Types
-**`TypeKeyValue`**: Map-like inputs: `--env DATABASE_URL=postgres://... --env DEBUG=true`
+**`TypeKeyValue`**: Map-like inputs: `--env DATABASE_URL=postgres://... --env DEBUG=true`. Each occurrence is one `key=value` (or `key:value`) pair, so a value may contain commas (`--env 'GREETING=hello, world'`); `@file.yaml` loads the pairs from a file
 
 ### Field Definition Options
 
