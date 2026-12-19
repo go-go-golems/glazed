@@ -16,8 +16,12 @@ and any value with a double quote after its first character was rejected
   (`--labels a:1 --labels b:2`). `keyValue` environment variables still separate
   pairs with commas. Code that reads a `keyValue` flag straight from cobra must use
   `GetStringArray` instead of `GetStringSlice`.
-- `--log-area` still accepts several overrides in one value
-  (`--log-area app.view=debug,app.db=warn`): a log level never contains a comma.
+- **Behaviour change:** `--log-area` follows the same rule, on the logging section and
+  on the root command's own flag (both now a pflag `StringArray`): one `area=level`
+  per occurrence, a later occurrence winning. The comma form
+  (`--log-area app.view=debug,app.db=warn`) is an error that says to repeat the flag.
+- An empty `keyValue` occurrence adds no pair (`--set '' --set a=1` gives `{a: 1}`);
+  given alone it still clears the default.
 - Added `Type.SplitsAtCommas()` (used by `GatherFlagsFromStringList` and the env
   source) and `fields.RenderValues` (one string per flag occurrence; cliopatra
   uses it). `create-alias` stores a `stringArray`/`keyValue` flag's single value

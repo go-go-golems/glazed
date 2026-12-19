@@ -71,7 +71,7 @@ Glazed supports these field types for both flags and arguments:
 - `objectListFromFiles`: Load and parse lists of objects from multiple files
 
 ### Key-Value Types
-- `keyValue`: A map of strings. On the command line each occurrence is exactly one pair, `key=value` or `key:value` (split at the first `=`, else the first `:`), so a value may contain commas: `--set 'note=a, b' --set n=1` gives `{note: "a, b", n: "1"}`. Repeat the flag for several pairs; `--set a=1,b=2` is one pair whose value is `1,b=2`. A value beginning with `@` loads the pairs from a JSON or YAML file (`--set @labels.yaml`). In an environment variable, which cannot repeat, pairs are separated by commas (`APP_SET="a:1,b:2"`).
+- `keyValue`: A map of strings. On the command line each occurrence is exactly one pair, `key=value` or `key:value` (split at the first `=`, else the first `:`), so a value may contain commas: `--set 'note=a, b' --set n=1` gives `{note: "a, b", n: "1"}`. Repeat the flag for several pairs; `--set a=1,b=2` is one pair whose value is `1,b=2`. A value beginning with `@` loads the pairs from a JSON or YAML file (`--set @labels.yaml`). In an environment variable, which cannot repeat, pairs are separated by commas (`APP_SET="a:1,b:2"`). An empty occurrence (`--set ''`) adds no pair; given alone it clears the default.
 
 ### Lists in environment variables
 

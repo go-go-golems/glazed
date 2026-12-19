@@ -155,3 +155,15 @@ func TestCheckValueValidityStringArray(t *testing.T) {
 	_, err = d.CheckValueValidity(3)
 	require.Error(t, err)
 }
+
+// Review of PR #648: an empty occurrence among others adds no pair (it failed with
+// "Could not parse argument  as key=value pair"); alone it still clears the default.
+func TestCobraKeyValueEmptyOccurrenceAmongOthers(t *testing.T) {
+	defs := NewDefinitions(WithDefinitionList([]*Definition{
+		New("set", TypeKeyValue, WithDefault(map[string]string{"a": "1"})),
+	}))
+	ps := parseWithCobra(t, defs, "--set", "", "--set", "b=2, 3")
+	require.Equal(t, map[string]string{"b": "2, 3"}, ps.GetValue("set"))
+	ps = parseWithCobra(t, defs, "--set", "", "--set", " ")
+	require.Equal(t, map[string]string{}, ps.GetValue("set"))
+}

@@ -2,6 +2,7 @@ package fields
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -562,6 +563,11 @@ func (pds *Definitions) GatherFlagsFromCobraCommand(
 			if err != nil {
 				return err
 			}
+			// An empty occurrence (--set '') adds no pair, as it did when keyValue was a
+			// StringSlice; given alone it still clears the default (the branch below).
+			// GetStringArray happens to return [] for a single empty occurrence (it
+			// round-trips the value through CSV), but ["", "a=1"] for --set '' --set a=1.
+			v = slices.DeleteFunc(v, func(s string) bool { return strings.TrimSpace(s) == "" })
 
 			// if it was changed and is empty, then skip setting from default
 			if cmd.Flags().Changed(flagName) && len(v) == 0 {
