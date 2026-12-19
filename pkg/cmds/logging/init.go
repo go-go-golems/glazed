@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog"
 	zlog "github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"gopkg.in/natefinch/lumberjack.v2"
 	"gopkg.in/yaml.v3"
 )
@@ -55,7 +56,14 @@ func initLoggerFromMergedSettings(settings *LoggingSettings) error {
 	zlog.Logger = base.Level(defaultLevel)
 	zerolog.DefaultContextLogger = &zlog.Logger
 
-	areas := mergeStringMaps(settings.Areas, settings.LogAreas)
+	// --log-area is a keyValue field: one pair per occurrence, so decoded settings carry
+	// --log-area app.view=debug,app.db=warn as {app.view: "debug,app.db=warn"}. A level
+	// never contains a comma, so the comma form is split here as the flag always allowed.
+	logAreas, err := splitAreaLevels(settings.LogAreas)
+	if err != nil {
+		return err
+	}
+	areas := mergeStringMaps(settings.Areas, logAreas)
 	if err := logcopter.Configure(base, logcopter.Config{
 		Level:       settings.LogLevel,
 		Format:      settings.LogFormat,
@@ -189,7 +197,7 @@ func InitLoggerFromCobra(cmd *cobra.Command) error {
 		merged.StrictAreas = v
 	}
 	if flags.Changed("log-area") {
-		v, err := flags.GetStringSlice("log-area")
+		v, err := repeatedStringFlag(flags, "log-area")
 		if err != nil {
 			return errors.Wrap(err, "reading --log-area")
 		}
@@ -309,6 +317,35 @@ func ParseAreaOverrides(values []string) (map[string]string, error) {
 		}
 	}
 	return areas, nil
+}
+
+// repeatedStringFlag reads a repeatable string flag as glazed registered it: a
+// StringArray for keyValue and stringArray fields, a StringSlice for stringList fields.
+func repeatedStringFlag(flags *pflag.FlagSet, name string) ([]string, error) {
+	if f := flags.Lookup(name); f != nil && f.Value.Type() == "stringArray" {
+		return flags.GetStringArray(name)
+	}
+	return flags.GetStringSlice(name)
+}
+
+// splitAreaLevels splits area levels that carry more overrides after a comma
+// ({"app.view": "debug,app.db=warn"} → {"app.view": "debug", "app.db": "warn"}).
+func splitAreaLevels(areas map[string]string) (map[string]string, error) {
+	out := map[string]string{}
+	for area, level := range areas {
+		if !strings.Contains(level, ",") {
+			out[area] = level
+			continue
+		}
+		split, err := ParseAreaOverrides([]string{area + "=" + level})
+		if err != nil {
+			return nil, err
+		}
+		for k, v := range split {
+			out[k] = v
+		}
+	}
+	return out, nil
 }
 
 func cloneLoggingSettings(in *LoggingSettings) *LoggingSettings {

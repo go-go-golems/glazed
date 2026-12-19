@@ -78,7 +78,9 @@ func (pds *Definitions) GatherFlagsFromStringList(
 				return nil, nil, errors.Errorf("unknown flag: --%s", flagName)
 			}
 			if len(splitArg) == 2 {
-				if param.Type.IsList() {
+				// --names=a,b is two items; --note='a, b' (stringArray) and
+				// --set='k=a, b' (keyValue) are one
+				if param.Type.SplitsAtCommas() {
 					value := strings.Trim(splitArg[1], "[]")
 					values := strings.Split(value, ",")
 					rawValues[flagName] = append(rawValues[flagName], values...)
@@ -106,7 +108,7 @@ func (pds *Definitions) GatherFlagsFromStringList(
 			}
 			value := args[i+1]
 			i++
-			if param.Type.IsList() {
+			if param.Type.SplitsAtCommas() {
 				value = strings.Trim(value, "[]")
 				values := strings.Split(value, ",")
 				rawValues[flagName] = append(rawValues[flagName], values...)

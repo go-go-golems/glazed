@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 
@@ -172,8 +173,12 @@ func updateFromEnv(
 
 				// Parse env string into the appropriate typed value using the field's parser.
 				// For list-like types, split on commas (trim brackets and whitespace).
+				// A stringArray never splits at commas: an env var cannot repeat, so a
+				// JSON array gives several items and any other value is one item.
 				var inputs []string
-				if p.Type.IsList() {
+				if p.Type == fields.TypeStringArray {
+					inputs = envStringArray(v)
+				} else if p.Type.IsList() {
 					s := strings.TrimSpace(v)
 					// Trim optional surrounding brackets: [a,b,c]
 					if strings.HasPrefix(s, "[") && strings.HasSuffix(s, "]") {
@@ -271,4 +276,21 @@ func UpdateFromStringList(prefix string, args []string, options ...fields.ParseO
 			return updateFromStringList(schema_, parsedValues, prefix, args, options...)
 		}
 	}
+}
+
+// envStringArray reads a stringArray field's environment value: a JSON array of strings
+// (["a, b","c"]) gives its items, anything else is one item, commas included. An empty
+// value is an empty list.
+func envStringArray(v string) []string {
+	s := strings.TrimSpace(v)
+	if s == "" {
+		return []string{}
+	}
+	if strings.HasPrefix(s, "[") {
+		var items []string
+		if err := json.Unmarshal([]byte(s), &items); err == nil {
+			return items
+		}
+	}
+	return []string{v}
 }

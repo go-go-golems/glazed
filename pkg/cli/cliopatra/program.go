@@ -416,46 +416,54 @@ func (p *Program) ComputeArgs(ps *fields.FieldValues) ([]string, error) {
 			continue
 		}
 
+		// one flag occurrence per value: a stringArray or keyValue flag takes one item
+		// per occurrence (an item may contain commas)
 		fieldValue, ok := ps.Get(flag.Name)
-		value_ := ""
+		var values []string
 		if !ok {
-			value_ = flag.Raw
+			if flag.Raw != "" {
+				values = []string{flag.Raw}
+			}
 		} else {
-			value_, err = fieldValue.RenderValue()
+			values, err = fields.RenderValues(fieldValue.Definition.Type, fieldValue.Value)
 			if err != nil {
 				return nil, errors.Wrapf(err, "could not render flag %s", flag.Name)
 			}
 		}
 
-		if value_ == "" {
-			value_, err = fields.RenderValue(flag.Type, flag.Value)
+		if len(values) == 0 || (len(values) == 1 && values[0] == "") {
+			values, err = fields.RenderValues(flag.Type, flag.Value)
 			if err != nil {
 				return nil, errors.Wrapf(err, "could not render flag %s", flag.Name)
 			}
 		}
-		args = append(args, flag_)
-		args = append(args, value_)
+		for _, value_ := range values {
+			args = append(args, flag_, value_)
+		}
 	}
 
 	for _, arg := range p.Args {
+		// a stringArray argument is one command-line argument per item
 		value, ok := ps.Get(arg.Name)
-		value_ := ""
+		var values []string
 		if !ok {
-			value_ = arg.Raw
+			if arg.Raw != "" {
+				values = []string{arg.Raw}
+			}
 		} else {
-			value_, err = fields.RenderValue(arg.Type, value.Value)
+			values, err = fields.RenderValues(arg.Type, value.Value)
 			if err != nil {
 				return nil, errors.Wrapf(err, "could not render arg %s", arg.Name)
 			}
 		}
 
-		if value_ == "" {
-			value_, err = fields.RenderValue(arg.Type, arg.Value)
+		if len(values) == 0 || (len(values) == 1 && values[0] == "") {
+			values, err = fields.RenderValues(arg.Type, arg.Value)
 			if err != nil {
 				return nil, errors.Wrapf(err, "could not render arg %s", arg.Name)
 			}
 		}
-		args = append(args, value_)
+		args = append(args, values...)
 	}
 	return args, nil
 }

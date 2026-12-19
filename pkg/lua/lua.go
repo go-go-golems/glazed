@@ -148,7 +148,7 @@ func ParseFieldFromLua(L *lua.LState, value lua.LValue, fieldDef *fields.Definit
 			return bool(v), nil
 		}
 		return nil, fmt.Errorf("invalid type for field '%s': expected boolean, got %s", fieldDef.Name, value.Type())
-	case fields.TypeStringList:
+	case fields.TypeStringList, fields.TypeStringArray:
 		if tbl, ok := value.(*lua.LTable); ok {
 			var list []string
 			var invalidTypes []string
