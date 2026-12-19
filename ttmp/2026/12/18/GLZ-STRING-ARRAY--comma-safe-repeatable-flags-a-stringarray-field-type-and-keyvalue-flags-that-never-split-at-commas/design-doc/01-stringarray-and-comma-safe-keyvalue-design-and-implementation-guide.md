@@ -176,6 +176,8 @@ pflag refuses to read a flag as the wrong kind: `GetStringSlice` on a `StringArr
 
 The other logging path decodes the section's parsed values (`GetLoggingSettings`), where `--log-area app.view=debug,app.db=warn` now arrives as `{app.view: "debug,app.db=warn"}`. The logging code normalizes `LogAreas` through the same comma rule before use, so both paths accept the comma form for this one flag, where it is unambiguous.
 
+> **Update after review (PR #648):** this normalization was wrong, and the comma form is gone. Splitting the decoded map after the fact lost the order of overrides: `--log-area app.view=debug,app.db=warn --log-area app.db=error` left `app.db` at `warn` or `error` depending on map iteration order. The maintainer chose simplicity over compatibility ("no need for backwards compatibility … simplicity and elegance, noone used those options anyway"), so `--log-area` now follows the `keyValue` rule like every other flag: one `area=level` per occurrence, the last one winning, on the section's field and on the root command's own flag (now a `StringArray`). A level containing a comma is an error that says to repeat the flag. `splitAreaLevels` and `repeatedStringFlag` are removed; `InitLoggerFromCobra` reads the flag with `GetStringArray`.
+
 ### 7.3 Environment variables
 
 The env source keeps splitting `keyValue` values at commas (`APP_LABELS="a:1,b:2"`): a variable cannot repeat, and changing it would break existing configurations without helping the command line. The command line and the environment therefore differ for `keyValue`; the help pages say so.
