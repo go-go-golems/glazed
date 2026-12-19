@@ -11,3 +11,7 @@ Investigation and design: pflag StringSlice splits every occurrence as CSV (comm
 ## 2026-12-18
 
 Implementation ab6d67f (stringArray; keyValue as StringArray; SplitsAtCommas; env, logging, alias, cliopatra) with 18 new tests; docs, example, changelog, prompto template and skill updated.
+
+## 2026-12-18
+
+PR #648 opened: https://github.com/go-go-golems/glazed/pull/648

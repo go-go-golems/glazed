@@ -11,5 +11,5 @@
 - [x] Tests for every source <!-- t:l5pc -->
 - [x] Docs and examples (help pages, field-types example, changelog) <!-- t:vplv -->
 - [x] make test, make lint, glazed-lint <!-- t:7367 -->
-- [ ] Open the PR <!-- t:4ahj -->
+- [x] Open the PR <!-- t:4ahj -->
 - [ ] Vault report <!-- t:vosl -->
