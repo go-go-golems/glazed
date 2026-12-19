@@ -34,6 +34,7 @@ type FieldTypesSettings struct {
 
 	// List types
 	StringListField  []string  `glazed:"string-list-field"`
+	StringArrayField []string  `glazed:"string-array-field"`
 	IntegerListField []int     `glazed:"integer-list-field"`
 	FloatListField   []float64 `glazed:"float-list-field"`
 	ChoiceListField  []string  `glazed:"choice-list-field"`
@@ -74,9 +75,10 @@ It shows how to define and use each type, and displays the parsed values.
 
 Field types demonstrated:
 - Basic types: string, secret, integer, float, bool, date, choice
-- List types: string-list, integer-list, float-list, choice-list  
+- List types: string-list, string-array, integer-list, float-list, choice-list
+  (a string-list value splits at commas; a string-array value is one item, commas kept)
 - File types: file, file-list, string-from-file, object-from-file, etc.
-- Key-value type: key-value mappings
+- Key-value type: key-value mappings, one key=value pair per flag occurrence
 
 Use --help to see all available fields and their descriptions.`),
 			cmds.WithFlags(
@@ -131,6 +133,12 @@ Use --help to see all available fields and their descriptions.`),
 					fields.TypeStringList,
 					fields.WithHelp("A list of strings"),
 					fields.WithDefault([]string{"item1", "item2"}),
+				),
+				fields.New(
+					"string-array-field",
+					fields.TypeStringArray,
+					fields.WithHelp("A list of strings, one per flag occurrence; commas and quotes are kept (--string-array-field 'a, b')"),
+					fields.WithDefault([]string{"first item, with a comma", "second"}),
 				),
 				fields.New(
 					"integer-list-field",
@@ -203,7 +211,7 @@ Use --help to see all available fields and their descriptions.`),
 				fields.New(
 					"key-value-field",
 					fields.TypeKeyValue,
-					fields.WithHelp("Key-value pairs (format: key:value or @filename for JSON/YAML file)"),
+					fields.WithHelp("Key-value pairs, one per flag occurrence (key=value or key:value; the value may contain commas), or @filename for a JSON/YAML file"),
 					fields.WithDefault(map[string]string{"default-key": "default-value"}),
 				),
 			),
@@ -245,6 +253,7 @@ func (c *FieldTypesCommand) RunIntoGlazeProcessor(
 		{"date-field", fields.TypeDate, s.DateField, "A date field (RFC3339 format or natural language)", false, nil, "2024-01-01T00:00:00Z"},
 		{"choice-field", fields.TypeChoice, s.ChoiceField, "A choice field with predefined options", false, []string{"option1", "option2", "option3"}, "option1"},
 		{"string-list-field", fields.TypeStringList, s.StringListField, "A list of strings", false, nil, []string{"item1", "item2"}},
+		{"string-array-field", fields.TypeStringArray, s.StringArrayField, "A list of strings, one per flag occurrence (commas kept)", false, nil, []string{"first item, with a comma", "second"}},
 		{"integer-list-field", fields.TypeIntegerList, s.IntegerListField, "A list of integers", false, nil, []int{1, 2, 3}},
 		{"float-list-field", fields.TypeFloatList, s.FloatListField, "A list of floating point numbers", false, nil, []float64{1.1, 2.2, 3.3}},
 		{"choice-list-field", fields.TypeChoiceList, s.ChoiceListField, "A list of choices from predefined options", false, []string{"red", "green", "blue"}, []string{"red", "blue"}},
@@ -257,7 +266,7 @@ func (c *FieldTypesCommand) RunIntoGlazeProcessor(
 		{"object-from-file-field", fields.TypeObjectFromFile, s.ObjectFromFileField, "Load a JSON/YAML object from a file", false, nil, nil},
 		{"object-list-from-file-field", fields.TypeObjectListFromFile, s.ObjectListFromFileField, "Load a list of objects from a file", false, nil, nil},
 		{"object-list-from-files-field", fields.TypeObjectListFromFiles, s.ObjectListFromFilesField, "Load and merge object lists from multiple files", false, nil, nil},
-		{"key-value-field", fields.TypeKeyValue, s.KeyValueField, "Key-value pairs (format: key:value or @filename for JSON/YAML file)", false, nil, map[string]string{"default-key": "default-value"}},
+		{"key-value-field", fields.TypeKeyValue, s.KeyValueField, "Key-value pairs, one per flag occurrence (key=value or key:value), or @filename for a JSON/YAML file", false, nil, map[string]string{"default-key": "default-value"}},
 	}
 
 	for _, field := range fieldData {

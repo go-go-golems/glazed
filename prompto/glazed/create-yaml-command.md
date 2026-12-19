@@ -113,12 +113,13 @@ Where:
   3. **float**: A floating-point number (e.g., `--min_aov=15.75`).
   4. **bool**: A boolean (e.g., `--used` or `--used=false`).
   5. **date**: Typically expects a date string or natural date expression (`2024-01-01`).
-  6. **stringList**: A list of strings (e.g., `--status=wc-completed --status=wc-processing` or `--status=wc-completed,wc-processing`).
+  6. **stringList**: A list of strings (e.g., `--status=wc-completed --status=wc-processing` or `--status=wc-completed,wc-processing`). One value may carry several items separated by commas, so use it for names and identifiers.
+  6a. **stringArray**: A list of strings with exactly one item per flag occurrence; commas and quotes are kept (e.g., `--note='switched to a join, faster' --note=done`). Use it for free text.
   7. **intList**: A list of integers.
   8. **floatList**: A list of floats.
   9. **choice**: A string that must match one of a given set of `choices:`.
   10. **choiceList**: A list of strings, each of which must match one of the `choices:`.
-  11. **keyValue**: Key-value pairs (e.g., `--header='Content-Type:application/json'`).
+  11. **keyValue**: Key-value pairs, one `key=value` or `key:value` pair per flag occurrence, so a value may contain commas (e.g., `--header='Content-Type:application/json' --header='Accept: text/html, application/json'`). Repeat the flag for several pairs.
   12. **file**: A single file input, providing file data and metadata.
   13. **fileList**: A list of file inputs.
   14. (Less common) **stringFromFile**, **objectFromFile**, **stringListFromFile**, **objectListFromFile**: Indicate the field is read from a file or multiple files. Typically used in advanced scenarios.

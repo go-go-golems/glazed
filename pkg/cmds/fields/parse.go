@@ -42,7 +42,7 @@ const SourceDefaults = "defaults"
 //
 //   - TypeString: parsed from a single string value
 //   - TypeInteger, TypeFloat, TypeBool: parsed from a single value
-//   - TypeStringList, TypeIntegerList, TypeFloatList: parsed from multiple values
+//   - TypeStringList, TypeStringArray, TypeIntegerList, TypeFloatList: parsed from multiple values
 //   - TypeFile: load file contents into a FileData struct
 //   - TypeFileList: load multiple files into []*FileData
 //   - TypeChoice, TypeChoiceList: validated against allowed choices
@@ -62,6 +62,7 @@ const SourceDefaults = "defaults"
 // TypeFloat -> float64
 // TypeBool -> bool
 // TypeStringList -> []string
+// TypeStringArray -> []string
 // TypeIntegerList -> []int
 // TypeFloatList -> []float64
 // TypeChoice -> string
@@ -129,7 +130,7 @@ func (p *Definition) ParseField(v []string, options ...ParseOption) (*FieldValue
 			return nil, errors.Wrapf(err, "Could not parse argument %s as float", p.Name)
 		}
 		v_ = f
-	case TypeStringList:
+	case TypeStringList, TypeStringArray:
 		v_ = v
 	case TypeIntegerList:
 		ints := make([]int, 0)

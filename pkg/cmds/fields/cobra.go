@@ -2,6 +2,7 @@ package fields
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 // The resulting string briefly describes how to use the command respecting the following conventions:
 //   - Required fields are enclosed in '<>'.
 //   - Optional fields are enclosed in '[]'.
-//   - Optional fields that accept multiple input (TypeStringList or TypeIntegerList) are followed by '...'.
+//   - Optional fields that accept multiple input (TypeStringList, TypeStringArray or TypeIntegerList) are followed by '...'.
 //   - If a field has a default value, it is specified after field name like 'field (default: value)'.
 //
 // For example:
@@ -41,7 +42,7 @@ func GenerateUseString(cmdName string, pds *Definitions) string {
 		if arg.Required {
 			left, right = "<", ">"
 		}
-		if arg.Type == TypeStringList || arg.Type == TypeIntegerList {
+		if arg.Type == TypeStringList || arg.Type == TypeStringArray || arg.Type == TypeIntegerList {
 			useStr += " " + left + arg.Name + "..." + defaultValueStr + right
 		} else {
 			useStr += " " + left + arg.Name + defaultValueStr + right
@@ -268,7 +269,7 @@ func (pds *Definitions) AddFieldsToCobraCommand(
 				flagSet.String(flagName, defaultValue, helpText)
 			}
 
-		case TypeStringList, TypeChoiceList:
+		case TypeStringList, TypeChoiceList, TypeStringArray:
 			var defaultValue []string
 
 			if field.Default != nil {
@@ -289,9 +290,17 @@ func (pds *Definitions) AddFieldsToCobraCommand(
 				defaultValue = stringList
 			}
 
-			if field.ShortFlag != "" {
+			// A stringList or choiceList flag value is a comma-separated record
+			// (--names a,b); a stringArray flag value is one item, commas and quotes
+			// included (--note 'a, b').
+			switch {
+			case field.Type == TypeStringArray && field.ShortFlag != "":
+				flagSet.StringArrayP(flagName, shortFlag, defaultValue, helpText)
+			case field.Type == TypeStringArray:
+				flagSet.StringArray(flagName, defaultValue, helpText)
+			case field.ShortFlag != "":
 				flagSet.StringSliceP(flagName, shortFlag, defaultValue, helpText)
-			} else {
+			default:
 				flagSet.StringSlice(flagName, defaultValue, helpText)
 			}
 
@@ -325,10 +334,12 @@ func (pds *Definitions) AddFieldsToCobraCommand(
 				return errors.Wrapf(err, "Could not convert default value for field %s to string list: %v", field.Name, *field.Default)
 			}
 
+			// One occurrence is exactly one pair, so a value may contain commas
+			// (--set 'note=a, b'); repeat the flag for several pairs.
 			if field.ShortFlag != "" {
-				flagSet.StringSliceP(flagName, shortFlag, defaultValue, helpText)
+				flagSet.StringArrayP(flagName, shortFlag, defaultValue, helpText)
 			} else {
-				flagSet.StringSlice(flagName, defaultValue, helpText)
+				flagSet.StringArray(flagName, defaultValue, helpText)
 			}
 
 		case TypeIntegerList:
@@ -536,11 +547,27 @@ func (pds *Definitions) GatherFlagsFromCobraCommand(
 			}
 			ps.Set(pd.Name, p)
 
-		case TypeKeyValue:
-			v, err := cmd.Flags().GetStringSlice(flagName)
+		case TypeStringArray:
+			v, err := cmd.Flags().GetStringArray(flagName)
 			if err != nil {
 				return err
 			}
+			err = p.Update(v, options...)
+			if err != nil {
+				return err
+			}
+			ps.Set(pd.Name, p)
+
+		case TypeKeyValue:
+			v, err := cmd.Flags().GetStringArray(flagName)
+			if err != nil {
+				return err
+			}
+			// An empty occurrence (--set '') adds no pair, as it did when keyValue was a
+			// StringSlice; given alone it still clears the default (the branch below).
+			// GetStringArray happens to return [] for a single empty occurrence (it
+			// round-trips the value through CSV), but ["", "a=1"] for --set '' --set a=1.
+			v = slices.DeleteFunc(v, func(s string) bool { return strings.TrimSpace(s) == "" })
 
 			// if it was changed and is empty, then skip setting from default
 			if cmd.Flags().Changed(flagName) && len(v) == 0 {

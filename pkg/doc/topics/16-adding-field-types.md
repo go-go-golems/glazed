@@ -79,6 +79,7 @@ Add other metadata methods as needed:
 - `IsFile()` - if type represents file data
 - `IsObject()` - if type represents structured objects
 - `IsKeyValue()` - if type represents key-value maps
+- `SplitsAtCommas()` - whether one textual value of the type may carry several items separated by commas. It is true for list types by default (`IsList()`); list types whose items are free text (`stringArray`, `keyValue`) return false, and the parsers outside cobra (`GatherFlagsFromStringList`, the env source) then keep each value whole. A type whose items may contain commas (passwords, prose, `key=value` pairs) belongs in the false case
 
 ## Step 2: Add Parsing Logic
 
@@ -231,7 +232,14 @@ func (p *Definition) SetValueFromInterface(value reflect.Value, v interface{}) e
 
 ## Step 4: Add Cobra CLI Integration
 
-In [`cobra.go`](file:///home/manuel/workspaces/2025-06-09/add-geppetto-js/glazed/pkg/cmds/fields/cobra.go), add flag creation logic:
+In [`cobra.go`](file:///home/manuel/workspaces/2025-06-09/add-geppetto-js/glazed/pkg/cmds/fields/cobra.go), add flag creation logic.
+
+A repeatable flag is registered as one of two pflag kinds, and the choice decides what a user can type:
+
+- `StringSlice` reads each occurrence as a CSV record: `--tag a,b` gives two items, and a value with a double quote after its first character is rejected (`bare " in non-quoted-field`). glazed uses it for `stringList`, `choiceList`, `intList` and `floatList`, where items are names or numbers.
+- `StringArray` appends each occurrence unchanged: `--note 'a, b'` gives one item. glazed uses it for `stringArray` and `keyValue`. Use it for any type whose items can contain commas or quotes, and read the flag back with `GetStringArray` in `GatherFlagsFromCobraCommand`.
+
+Credentials are `name:secret` pairs, and a secret may contain a comma, so the example registers a `StringArray`:
 
 ```go
 func (ps *Definitions) AddToCobraCommand(cmd *cobra.Command) error {
@@ -249,10 +257,21 @@ func (ps *Definitions) AddToCobraCommand(cmd *cobra.Command) error {
                 }
             }
         }
-        cmd.Flags().StringSliceVarP(&ps.cobraFieldValues[field.Name], 
-            field.Name, field.ShortFlag, defaultValue, field.Help)
+        // one pair per occurrence: a secret may contain commas
+        flagSet.StringArrayP(flagName, shortFlag, defaultValue, helpText)
     }
 }
+```
+
+and gather it back with the matching getter:
+
+```go
+case TypeCredentials:
+    v, err := cmd.Flags().GetStringArray(flagName)
+    if err != nil {
+        return err
+    }
+    v2, err := pd.ParseField(v, options...)
 ```
 
 Add completion logic if needed:
@@ -272,7 +291,7 @@ func (ps *Definitions) SetupCobraCompletions(cmd *cobra.Command) error {
 
 ## Step 6: Add Rendering Support
 
-In [`render.go`](file:///home/manuel/workspaces/2025-06-09/add-geppetto-js/glazed/pkg/cmds/fields/render.go), add display formatting:
+In [`render.go`](file:///home/manuel/workspaces/2025-06-09/add-geppetto-js/glazed/pkg/cmds/fields/render.go), add display formatting. `RenderValue` produces one string; a type registered as a `StringArray` cannot be passed back as one comma-joined value, so also give it a case in `RenderValues`, which returns one string per flag occurrence (cliopatra uses it to rebuild command lines):
 
 ```go
 func RenderValue(fieldType Type, value interface{}) (string, error) {
@@ -518,9 +537,10 @@ When adding a new field type to glazed, you need to modify these core files and 
 ## Common Patterns
 
 - **Simple values**: String, int, float, bool - direct value assignment
-- **Lists**: StringList, IntegerList - parse multiple values into slices
+- **Lists**: StringList, IntegerList - parse multiple values into slices; one flag value may carry several comma-separated items
+- **Free-text lists**: StringArray - one item per flag occurrence, commas and quotes kept
 - **Files**: File types load content and parse based on extension
-- **Key-value**: Maps parsed from colon-separated pairs or files
+- **Key-value**: Maps parsed from `key=value` or `key:value` pairs (one per flag occurrence) or files
 - **Choices**: Validated against predefined options
 - **Objects**: Complex structured data loaded from JSON/YAML
 

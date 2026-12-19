@@ -72,7 +72,7 @@ func NewLoggingSection() (schema.Section, error) {
 			fields.New(
 				"log-area",
 				fields.TypeKeyValue,
-				fields.WithHelp("Per-area log level override, for example app.view:debug or app.db=warn"),
+				fields.WithHelp("Per-area log level override, one area=level (or area:level) per occurrence; repeatable"),
 				fields.WithDefault(map[string]string{}),
 			),
 			fields.New(
@@ -124,7 +124,7 @@ func AddLoggingSectionToRootCommand(rootCmd *cobra.Command, appName string) erro
 	rootCmd.PersistentFlags().Bool("with-caller", false, "Log caller information")
 	rootCmd.PersistentFlags().Bool("log-to-stdout", false, "Log to stdout even when log-file is set")
 	rootCmd.PersistentFlags().StringSlice("log-config", []string{}, "Additional logcopter profile/config file; repeatable")
-	rootCmd.PersistentFlags().StringSlice("log-area", []string{}, "Per-area log level override, for example app.view:debug or app.db=warn")
+	rootCmd.PersistentFlags().StringArray("log-area", []string{}, "Per-area log level override, one area=level (or area:level) per occurrence; repeatable")
 	rootCmd.PersistentFlags().Bool("strict-log-areas", false, "Fail when configured log areas do not match known generated logcopter areas")
 
 	return nil

@@ -96,9 +96,20 @@ func runCobraCommand(
 					Arguments: args,
 					Flags:     map[string]string{},
 				}
+				var aliasErr error
 				cmd.Flags().Visit(func(flag *pflag.Flag) {
 					if flag.Name != "create-alias" {
 						switch flag.Value.Type() {
+						case "stringArray":
+							// keyValue and stringArray flags: each value may contain
+							// commas, so the alias (one string per flag) holds one value
+							values, _ := cmd.Flags().GetStringArray(flag.Name)
+							if len(values) > 1 && aliasErr == nil {
+								aliasErr = errors.Errorf("--%s was given %d times; an alias stores one value per flag, so give it once (or not at all) when creating the alias", flag.Name, len(values))
+							}
+							if len(values) == 1 {
+								alias.Flags[flag.Name] = values[0]
+							}
 						case "stringSlice":
 							slice, _ := cmd.Flags().GetStringSlice(flag.Name)
 							alias.Flags[flag.Name] = strings.Join(slice, ",")
@@ -113,6 +124,9 @@ func runCobraCommand(
 						}
 					}
 				})
+				if aliasErr != nil {
+					return aliasErr
+				}
 				sb := strings.Builder{}
 				encoder := yaml.NewEncoder(&sb)
 				if err = encoder.Encode(alias); err != nil {

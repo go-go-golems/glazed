@@ -288,10 +288,10 @@ func TestGatherFlagsFromStringList_ValidArgumentsAndFields(t *testing.T) {
 			},
 			wantErr: false,
 		},
-		// "--key-value key1=value1;key2=value2" (key-value)
+		// "--key-value key1:value1 --key-value key2=value2" (key-value: one pair per occurrence)
 		{
 			name: "key-value",
-			args: []string{"--key-value", "key1:value1,key2:value2"},
+			args: []string{"--key-value", "key1:value1", "--key-value", "key2=value2"},
 			params: NewDefinitions(WithDefinitionList([]*Definition{
 				{Name: "key-value", ShortFlag: "kv", Type: TypeKeyValue},
 			})),
@@ -300,6 +300,45 @@ func TestGatherFlagsFromStringList_ValidArgumentsAndFields(t *testing.T) {
 					"key1": "value1",
 					"key2": "value2",
 				},
+			},
+			wantErr: false,
+		},
+		// "--key-value key1:value1,key2:value2" is one pair: commas belong to the value
+		{
+			name: "key-value-comma-is-part-of-the-value",
+			args: []string{"--key-value", "key1:value1,key2:value2", "--key-value=note=a join, faster"},
+			params: NewDefinitions(WithDefinitionList([]*Definition{
+				{Name: "key-value", ShortFlag: "kv", Type: TypeKeyValue},
+			})),
+			want: map[string]interface{}{
+				"key-value": map[string]string{
+					"key1": "value1,key2:value2",
+					"note": "a join, faster",
+				},
+			},
+			wantErr: false,
+		},
+		// stringArray: one item per occurrence, commas and quotes included
+		{
+			name: "string-array",
+			args: []string{"--notes", "a join, faster", "--notes=say \"hi\"", "--notes", "[x,y]"},
+			params: NewDefinitions(WithDefinitionList([]*Definition{
+				{Name: "notes", Type: TypeStringArray},
+			})),
+			want: map[string]interface{}{
+				"notes": []string{"a join, faster", "say \"hi\"", "[x,y]"},
+			},
+			wantErr: false,
+		},
+		// stringList still splits at commas
+		{
+			name: "string-list-still-splits",
+			args: []string{"--names", "a,b", "--names=[c,d]"},
+			params: NewDefinitions(WithDefinitionList([]*Definition{
+				{Name: "names", Type: TypeStringList},
+			})),
+			want: map[string]interface{}{
+				"names": []string{"a", "b", "c", "d"},
 			},
 			wantErr: false,
 		},

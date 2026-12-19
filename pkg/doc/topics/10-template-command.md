@@ -142,7 +142,7 @@ Template commands can leverage the full range of Glazed field types, allowing fo
 
 Template commands support all standard Glazed field types:
 
-- `string`, `stringList` - Text values
+- `string`, `stringList`, `stringArray` - Text values (`stringArray` keeps commas inside each value)
 - `int`, `intList`, `float`, `floatList` - Numeric values  
 - `bool` - Boolean flags
 - `choice`, `choiceList` - Constrained selections
@@ -150,7 +150,8 @@ Template commands support all standard Glazed field types:
 
 For more details on field types, see:
 ```
-glaze help field-types
+glaze help writing-yaml-commands
+glaze help commands-reference
 ```
 
 ## Integration with Command Loaders

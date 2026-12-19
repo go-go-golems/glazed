@@ -13,8 +13,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func TestParseAreaOverridesAcceptsRepeatedCommaColonAndEquals(t *testing.T) {
-	got, err := ParseAreaOverrides([]string{"app.view:debug", "app.db=warn,lib.parser=trace"})
+// One area=level (or area:level) per value; the comma form is gone (PR #648), see
+// TestLogAreaCommaFormIsRejectedOnBothPaths.
+func TestParseAreaOverridesAcceptsRepeatedColonAndEquals(t *testing.T) {
+	got, err := ParseAreaOverrides([]string{"app.view:debug", "app.db=warn", "lib.parser=trace"})
 	if err != nil {
 		t.Fatalf("ParseAreaOverrides returned error: %v", err)
 	}

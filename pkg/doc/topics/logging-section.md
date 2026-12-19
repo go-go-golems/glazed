@@ -156,7 +156,7 @@ func processUser(userID string) error {
 | `--with-caller` | bool | `false` | Include source file and line number |
 | `--log-to-stdout` | bool | `false` | Force output to stdout regardless of other settings |
 | `--log-config` | string list | `[]` | Additional logcopter profile/config files, loaded in command-line order |
-| `--log-area` | key-value | `{}` | Per-area log level override, for example `app.view:debug` or `app.db=warn` |
+| `--log-area` | key-value | `{}` | Per-area log level override, one `area=level` (or `area:level`) per occurrence; repeatable |
 | `--strict-log-areas` | bool | `false` | Fail if configured areas do not match known generated logcopter areas |
 
 
@@ -186,12 +186,13 @@ myapp serve \
   --log-area app.db=warn
 ```
 
-`--log-area` is a repeatable key-value flag. Cobra/pflag also accepts comma
-splitting for `StringSlice` flags:
-
-```bash
-myapp serve --log-area app.view=debug,app.db=warn
-```
+`--log-area` is a repeatable `keyValue` flag like any other: each occurrence is one
+`area=level` (or `area:level`) pair, and a later occurrence for the same area wins
+(`--log-area app.db=warn --log-area app.db=error` sets `app.db` to `error`). Repeat
+the flag for several areas. A comma-separated list in one value is an error that
+says so, because `--log-area app.view=debug,app.db=warn` would give `app.view` the
+level `debug,app.db=warn`; see `glaze help writing-yaml-commands` for the
+`keyValue` rule.
 
 Reusable logcopter profile files can be loaded explicitly with `--log-config`:
 

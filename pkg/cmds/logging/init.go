@@ -56,6 +56,9 @@ func initLoggerFromMergedSettings(settings *LoggingSettings) error {
 	zerolog.DefaultContextLogger = &zlog.Logger
 
 	areas := mergeStringMaps(settings.Areas, settings.LogAreas)
+	if err := checkAreaLevels(areas); err != nil {
+		return err
+	}
 	if err := logcopter.Configure(base, logcopter.Config{
 		Level:       settings.LogLevel,
 		Format:      settings.LogFormat,
@@ -189,7 +192,7 @@ func InitLoggerFromCobra(cmd *cobra.Command) error {
 		merged.StrictAreas = v
 	}
 	if flags.Changed("log-area") {
-		v, err := flags.GetStringSlice("log-area")
+		v, err := flags.GetStringArray("log-area")
 		if err != nil {
 			return errors.Wrap(err, "reading --log-area")
 		}
@@ -288,27 +291,38 @@ func LoadLoggingSettingsFile(path string) (*LoggingSettings, error) {
 	return &settings, nil
 }
 
+// ParseAreaOverrides reads --log-area values: one area=level (or area:level) per
+// value, a later value overriding an earlier one for the same area.
 func ParseAreaOverrides(values []string) (map[string]string, error) {
 	areas := map[string]string{}
 	for _, value := range values {
-		for _, entry := range strings.Split(value, ",") {
-			entry = strings.TrimSpace(entry)
-			if entry == "" {
-				continue
-			}
-			key, level, ok := strings.Cut(entry, "=")
-			if !ok {
-				key, level, ok = strings.Cut(entry, ":")
-			}
-			key = strings.TrimSpace(key)
-			level = strings.TrimSpace(level)
-			if !ok || key == "" || level == "" {
-				return nil, errors.Errorf("invalid log-area override %q; expected area:level or area=level", entry)
-			}
-			areas[key] = level
+		if strings.TrimSpace(value) == "" {
+			continue
+		}
+		key, level, ok := strings.Cut(value, "=")
+		if !ok {
+			key, level, ok = strings.Cut(value, ":")
+		}
+		key = strings.TrimSpace(key)
+		level = strings.TrimSpace(level)
+		if !ok || key == "" || level == "" {
+			return nil, errors.Errorf("invalid log-area override %q; expected area=level or area:level", value)
+		}
+		areas[key] = level
+	}
+	return areas, checkAreaLevels(areas)
+}
+
+// checkAreaLevels rejects a level that holds several overrides: --log-area takes one
+// area=level per occurrence (--log-area app.view=debug,app.db=warn gives the level
+// "debug,app.db=warn" to app.view).
+func checkAreaLevels(areas map[string]string) error {
+	for area, level := range areas {
+		if strings.Contains(level, ",") {
+			return errors.Errorf("log area %s: level %q is not a level; --log-area takes one area=level per occurrence, so repeat the flag (--log-area app.view=debug --log-area app.db=warn)", area, level)
 		}
 	}
-	return areas, nil
+	return nil
 }
 
 func cloneLoggingSettings(in *LoggingSettings) *LoggingSettings {

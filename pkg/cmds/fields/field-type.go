@@ -31,15 +31,23 @@ const (
 	TypeStringListFromFile  Type = "stringListFromFile"
 	TypeStringListFromFiles Type = "stringListFromFiles"
 
-	// TypeKeyValue signals either a string with comma separate key-value options,
-	// or when beginning with @, a file with key-value options
+	// TypeKeyValue is a map of strings. On the command line each occurrence of the flag
+	// is exactly one key=value (or key:value) pair, so a value may contain commas
+	// (--set 'note=a, b' --set n=1). A value beginning with @ loads the pairs from a
+	// JSON or YAML file.
 	TypeKeyValue Type = "keyValue"
 
-	TypeInteger     Type = "int"
-	TypeFloat       Type = "float"
-	TypeBool        Type = "bool"
-	TypeDate        Type = "date"
-	TypeStringList  Type = "stringList"
+	TypeInteger Type = "int"
+	TypeFloat   Type = "float"
+	TypeBool    Type = "bool"
+	TypeDate    Type = "date"
+	// TypeStringList is a list of strings; one flag value may carry several items
+	// separated by commas (--names a,b --names c gives [a b c]).
+	TypeStringList Type = "stringList"
+	// TypeStringArray is a list of strings in which each flag occurrence is exactly one
+	// item: commas and quotes are ordinary characters (--note 'a, b' --note c gives
+	// ["a, b" "c"]). Use it for free text.
+	TypeStringArray Type = "stringArray"
 	TypeIntegerList Type = "intList"
 	TypeFloatList   Type = "floatList"
 	TypeChoice      Type = "choice"
@@ -115,6 +123,7 @@ func (p Type) IsList() bool {
 		TypeStringListFromFile,
 		TypeStringListFromFiles,
 		TypeStringList,
+		TypeStringArray,
 		TypeIntegerList,
 		TypeFloatList,
 		TypeChoiceList,
@@ -123,6 +132,22 @@ func (p Type) IsList() bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// SplitsAtCommas reports whether one textual value of this type may carry several
+// items separated by commas (--names a,b). It is false for TypeStringArray and
+// TypeKeyValue, whose every value is exactly one item and may contain commas and
+// quotes, and for every type that is not a list. Parsers that turn text into a list
+// outside cobra (GatherFlagsFromStringList, the env source) consult it.
+func (p Type) SplitsAtCommas() bool {
+	//exhaustive:ignore
+	switch p {
+	case TypeStringArray,
+		TypeKeyValue:
+		return false
+	default:
+		return p.IsList()
 	}
 }
 

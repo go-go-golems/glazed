@@ -158,6 +158,7 @@ func (p *Definition) InitializeValueToEmptyValue(value reflect.Value) error {
 	case TypeInteger, TypeFloat:
 		return reflect2.SetReflectValue(value, 0)
 	case TypeStringList,
+		TypeStringArray,
 		TypeChoiceList,
 		TypeStringListFromFiles,
 		TypeStringListFromFile:
@@ -212,6 +213,7 @@ func (p *Definition) SetValueFromInterface(value reflect.Value, v interface{}) e
 		return reflect2.SetReflectValue(value, v)
 
 	case TypeStringList,
+		TypeStringArray,
 		TypeChoiceList,
 		TypeStringListFromFiles,
 		TypeStringListFromFile:
@@ -514,7 +516,7 @@ func (p *Definition) CheckValueValidity(v interface{}) (interface{}, error) {
 		fallthrough
 	case TypeStringListFromFiles:
 		fallthrough
-	case TypeStringList:
+	case TypeStringList, TypeStringArray:
 		l, err := cast.CastListToStringList(v)
 		if err != nil {
 			v_, ok := v.([]interface{})
@@ -794,6 +796,7 @@ func (p *Definition) setReflectValue(v reflect.Value, value interface{}) error {
 		return reflect2.SetReflectValue(v, value)
 
 	case TypeStringList,
+		TypeStringArray,
 		TypeChoiceList,
 		TypeStringListFromFiles,
 		TypeStringListFromFile:

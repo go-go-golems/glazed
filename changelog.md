@@ -1,3 +1,32 @@
+# Comma-safe repeatable flags: stringArray, and keyValue with one pair per occurrence
+
+A `stringList` or `keyValue` flag was a pflag `StringSlice`, which reads every
+occurrence as a CSV record: `--set 'note=a join, faster'` arrived as two values,
+and any value with a double quote after its first character was rejected
+(`bare " in non-quoted-field`).
+
+- Added `fields.TypeStringArray` (`stringArray`): a list of strings whose flag takes
+  exactly one item per occurrence (a pflag `StringArray`); commas and quotes are
+  kept. It behaves like `stringList` in parsing, defaults, decoding, JSON schema,
+  Lua, codegen and positional arguments. From an environment variable it is a JSON
+  array, or the whole value as one item.
+- **Behaviour change:** `keyValue` flags take exactly one `key=value` (or
+  `key:value`) pair per occurrence, so a value may contain commas.
+  `--labels a:1,b:2` is now one pair `{a: "1,b:2"}`; repeat the flag
+  (`--labels a:1 --labels b:2`). `keyValue` environment variables still separate
+  pairs with commas. Code that reads a `keyValue` flag straight from cobra must use
+  `GetStringArray` instead of `GetStringSlice`.
+- **Behaviour change:** `--log-area` follows the same rule, on the logging section and
+  on the root command's own flag (both now a pflag `StringArray`): one `area=level`
+  per occurrence, a later occurrence winning. The comma form
+  (`--log-area app.view=debug,app.db=warn`) is an error that says to repeat the flag.
+- An empty `keyValue` occurrence adds no pair (`--set '' --set a=1` gives `{a: 1}`);
+  given alone it still clears the default.
+- Added `Type.SplitsAtCommas()` (used by `GatherFlagsFromStringList` and the env
+  source) and `fields.RenderValues` (one string per flag occurrence; cliopatra
+  uses it). `create-alias` stores a `stringArray`/`keyValue` flag's single value
+  as is and refuses a flag given several times.
+
 # Field Section Serialization
 
 Added ability to serialize field sections to YAML/JSON format for better interoperability and configuration management.

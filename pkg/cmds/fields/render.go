@@ -2,13 +2,17 @@ package fields
 
 import (
 	"fmt"
-	"github.com/go-go-golems/glazed/pkg/helpers/cast"
-	"github.com/pkg/errors"
+	"sort"
 	"strings"
 	"time"
+
+	"github.com/go-go-golems/glazed/pkg/helpers/cast"
+	"github.com/pkg/errors"
 )
 
 // RenderValue renders the given value to string so that it can be parsed as a cobra command line flag.
+// A stringArray or keyValue value with several items cannot be passed as one flag value
+// (each occurrence is one item); use RenderValues to get one string per occurrence.
 // TODO(manuel, 2023-09-09) Refactor rendering of values to strings that can be parsed.
 // This is only applicable to parsing using cobra, but really we now have many more ways of parsing
 // a flag out of a string, among which GET query and FORM input fields.
@@ -103,6 +107,7 @@ func RenderValue(type_ Type, value interface{}) (string, error) {
 	case TypeStringListFromFiles,
 		TypeStringListFromFile,
 		TypeStringList,
+		TypeStringArray,
 		TypeChoiceList:
 		l, err := cast.CastListToStringList(value)
 		if err != nil {
@@ -134,4 +139,43 @@ func RenderValue(type_ Type, value interface{}) (string, error) {
 	}
 
 	return "", errors.Errorf("unknown type %s", type_)
+}
+
+// RenderValues renders a value as the strings that reproduce it on a cobra command line,
+// one per flag occurrence: one per item for stringArray, one key=value per pair for
+// keyValue (sorted by key), and the single RenderValue string for every other type.
+func RenderValues(type_ Type, value interface{}) ([]string, error) {
+	//exhaustive:ignore
+	switch type_ {
+	case TypeStringArray:
+		l, err := cast.CastListToStringList(value)
+		if err != nil {
+			return nil, errors.Errorf("expected []string, got %T", value)
+		}
+		return l, nil
+
+	case TypeKeyValue:
+		m, ok := cast.CastInterfaceToStringMap[string, interface{}](value)
+		if !ok {
+			return nil, errors.Errorf("expected map[string]string, got %T", value)
+		}
+		keys := make([]string, 0, len(m))
+		for k := range m {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		ret := make([]string, 0, len(keys))
+		for _, k := range keys {
+			// key=value: the pair splits at its first "=", so a value may contain "=" and ":"
+			ret = append(ret, k+"="+m[k])
+		}
+		return ret, nil
+
+	default:
+		s, err := RenderValue(type_, value)
+		if err != nil {
+			return nil, err
+		}
+		return []string{s}, nil
+	}
 }

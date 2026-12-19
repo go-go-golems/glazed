@@ -59,7 +59,7 @@ func fieldTypeToJsonSchema(param *fields.Definition) (*JsonSchemaProperty, error
 		}
 
 	// List types
-	case fields.TypeStringList:
+	case fields.TypeStringList, fields.TypeStringArray:
 		prop.Type = "array"
 		prop.Items = &JsonSchemaProperty{Type: "string"}
 

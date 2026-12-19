@@ -93,7 +93,7 @@ func InitEarlyLoggingFromArgs(args []string, appName string) error {
 	withCaller := fs.Bool("with-caller", false, "Log caller information")
 	logToStdout := fs.Bool("log-to-stdout", false, "Log to stdout even when log-file is set")
 	logConfig := fs.StringSlice("log-config", []string{}, "Additional logcopter profile/config file; repeatable")
-	logArea := fs.StringSlice("log-area", []string{}, "Per-area log level override, for example app.view:debug or app.db=warn")
+	logArea := fs.StringArray("log-area", []string{}, "Per-area log level override, one area=level (or area:level) per occurrence; repeatable")
 	strictAreas := fs.Bool("strict-log-areas", false, "Fail when configured log areas do not match known generated logcopter areas")
 
 	fs.ParseErrorsAllowlist.UnknownFlags = true

@@ -69,6 +69,7 @@ func FlagTypeToGoType(s *jen.Statement, fieldType fields.Type) *jen.Statement {
 		fields.TypeSecret:
 		return s.Id("string")
 	case fields.TypeStringList,
+		fields.TypeStringArray,
 		fields.TypeStringListFromFile,
 		fields.TypeStringListFromFiles,
 		fields.TypeChoiceList:
